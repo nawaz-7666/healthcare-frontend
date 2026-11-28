@@ -35,11 +35,22 @@ src/
   router.tsx       routes (public: /login, /book — everything else needs sign-in)
 ```
 
-## Deployment (Cloudflare Pages)
+## Deployment (Cloudflare Workers static assets)
 
-- Build command: `npm run build` · Output directory: `dist`
-- Environment variables: `VITE_API_URL` = the deployed backend URL, e.g. `https://<service>.onrender.com/api`; optional `VITE_SENTRY_DSN` for error monitoring (no patient data is sent)
-- `public/_headers` adds security headers and a Content-Security-Policy. **If the API address changes, update `connect-src` there.** Without a `404.html`, Pages serves `index.html` for every route (SPA mode).
+Live at **https://vithara-healthcare.vithara-healthcare-frontend.workers.dev** (worker `vithara-healthcare`, see `wrangler.jsonc`).
+
+```bash
+npx wrangler login     # once per computer (browser approval)
+npm run deploy         # builds and uploads
+```
+
+- `.env.production` holds the public production settings (`VITE_API_URL`); it is committed on purpose — no secrets there.
+  Optional `VITE_SENTRY_DSN` for error monitoring (no patient data is sent).
+- `wrangler.jsonc` → `not_found_handling: "single-page-application"` serves `index.html` for every route.
+- `public/_headers` adds security headers and a Content-Security-Policy. **If the API address changes, update `connect-src` there.**
+- The backend must list the site address in `CORS_ORIGINS` (Render).
+- Pushing to GitHub does not deploy by itself: run `npm run deploy`, or connect the repo under
+  Cloudflare → Workers & Pages → vithara-healthcare → Settings → Builds.
 
 ## Security notes
 

@@ -151,6 +151,10 @@ export function BookAppointmentPage() {
               <Skeleton className="h-40 w-full" />
             ) : doctors.isError ? (
               <p className="text-sm text-destructive">{doctors.error.message}</p>
+            ) : visibleDoctors.length === 0 ? (
+              <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+                Online booking is not open yet. Please call the hospital to book an appointment.
+              </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
                 {visibleDoctors.map((d) => (
