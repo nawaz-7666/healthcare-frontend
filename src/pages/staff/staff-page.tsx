@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { KeyRound, Loader2, MoreHorizontal, UserPlus } from 'lucide-react'
+import { KeyRound, Loader2, MoreHorizontal, Pencil, UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { EmptyState, Field, PageHeader } from '@/components/page-header'
@@ -140,6 +140,102 @@ function AddStaffDialog({ onClose }: { onClose: () => void }) {
   )
 }
 
+const NO_DOCTOR = 'none'
+
+function EditStaffDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const { data: doctors } = useDoctors()
+  const [f, setF] = useState({
+    fullName: member.fullName,
+    email: member.email,
+    phone: member.phone ?? '',
+    role: member.role,
+    doctorId: member.doctor?.id ?? NO_DOCTOR,
+  })
+  const [error, setError] = useState<string | null>(null)
+  // Doctors without a login, plus the one already linked to this person.
+  const doctorChoices = [
+    { value: NO_DOCTOR, label: 'Not linked' },
+    ...(doctors ?? [])
+      .filter((d) => !d.user || d.user.id === member.id)
+      .map((d) => ({ value: d.id, label: `${d.fullName} — ${d.specialty.name}` })),
+  ]
+
+  // Only send what changed, so the audit log shows exactly what was edited.
+  const changes: Record<string, unknown> = {}
+  if (f.fullName.trim() !== member.fullName) changes.fullName = f.fullName.trim()
+  if (f.email.trim().toLowerCase() !== member.email.toLowerCase()) changes.email = f.email.trim()
+  if (f.phone.trim() !== (member.phone ?? '')) changes.phone = f.phone.trim() || null
+  if (f.role !== member.role) changes.role = f.role
+  const nextDoctor = f.role === 'DOCTOR' && f.doctorId !== NO_DOCTOR ? f.doctorId : null
+  if (nextDoctor !== (member.doctor?.id ?? null)) changes.doctorId = nextDoctor
+  const endsSessions = 'role' in changes || 'email' in changes || 'doctorId' in changes
+
+  const save = useMutation({
+    mutationFn: () => api(`/users/${member.id}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+    onSuccess: async () => {
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ['staff'] }), queryClient.invalidateQueries({ queryKey: ['doctors'] })])
+      toast.success(`${f.fullName.trim()} updated`)
+      onClose()
+    },
+    onError: (e) => setError(e.message),
+  })
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit staff member</DialogTitle>
+          <DialogDescription>Changes are recorded in the audit log.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Full name *" htmlFor="e-name">
+            <Input id="e-name" value={f.fullName} onChange={(e) => setF({ ...f, fullName: e.target.value })} autoFocus />
+          </Field>
+          <Field label="Role *">
+            <SimpleSelect value={f.role} onChange={(v) => setF({ ...f, role: v as Role })} options={toOptions(roleLabels)} />
+          </Field>
+          <Field label="Email (login) *" htmlFor="e-email">
+            <Input id="e-email" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+          </Field>
+          <Field label="Mobile" htmlFor="e-phone">
+            <Input id="e-phone" inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+          </Field>
+          {f.role === 'DOCTOR' && (
+            <Field label="Doctor profile" hint="Links this login to the doctor's appointments and prescriptions." className="sm:col-span-2">
+              <SimpleSelect value={f.doctorId} onChange={(v) => setF({ ...f, doctorId: v })} options={doctorChoices} />
+            </Field>
+          )}
+        </div>
+        {endsSessions && (
+          <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            Changing the role, sign-in email or doctor profile signs {member.fullName} out on every device. They sign in again
+            {'email' in changes ? ' with the new email' : ''} using their current password.
+          </p>
+        )}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            disabled={save.isPending || Object.keys(changes).length === 0}
+            onClick={() => {
+              setError(null)
+              if (f.fullName.trim().length < 2) return setError('Enter the full name')
+              if (!/^\S+@\S+\.\S+$/.test(f.email.trim())) return setError('Enter a valid email')
+              save.mutate()
+            }}
+          >
+            {save.isPending && <Loader2 className="animate-spin" aria-hidden />}
+            Save changes
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function ResetPasswordDialog({ member, onClose }: { member: StaffMember; onClose: () => void }) {
   const [password] = useState(generateTempPassword)
   const [done, setDone] = useState(false)
@@ -174,7 +270,7 @@ function ResetPasswordDialog({ member, onClose }: { member: StaffMember; onClose
 export function StaffPage() {
   const { user } = useAuth()
   const refresh = useRefreshStaff()
-  const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'reset'; member: StaffMember } | null>(null)
+  const [dialog, setDialog] = useState<{ kind: 'add' } | { kind: 'edit' | 'reset'; member: StaffMember } | null>(null)
   const { data, isPending, isError, error } = useQuery({ queryKey: ['staff'], queryFn: () => api<StaffMember[]>('/users') })
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Partial<Pick<StaffMember, 'isActive' | 'role'>> }) => api(`/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
@@ -254,6 +350,9 @@ export function StaffPage() {
                           <MoreHorizontal />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setDialog({ kind: 'edit', member: m })}>
+                            <Pencil /> Edit details
+                          </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => setDialog({ kind: 'reset', member: m })}>
                             <KeyRound /> Reset password
                           </DropdownMenuItem>
@@ -271,6 +370,7 @@ export function StaffPage() {
         </Card>
       )}
       {dialog?.kind === 'add' && <AddStaffDialog onClose={() => setDialog(null)} />}
+      {dialog?.kind === 'edit' && <EditStaffDialog member={dialog.member} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'reset' && <ResetPasswordDialog member={dialog.member} onClose={() => setDialog(null)} />}
     </div>
   )
