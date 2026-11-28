@@ -49,8 +49,8 @@ npm run deploy         # builds and uploads
 - `wrangler.jsonc` → `not_found_handling: "single-page-application"` serves `index.html` for every route.
 - `public/_headers` adds security headers and a Content-Security-Policy. **If the API address changes, update `connect-src` there.**
 - The backend must list the site address in `CORS_ORIGINS` (Render).
-- Pushing to GitHub does not deploy by itself: run `npm run deploy`, or connect the repo under
-  Cloudflare → Workers & Pages → vithara-healthcare → Settings → Builds.
+- The repo is connected to Cloudflare Workers Builds: every push to `main` builds (`npm run build`) and deploys
+  (`npx wrangler deploy`) automatically. `npm run deploy` still works for a manual deploy.
 
 ## Security notes
 
