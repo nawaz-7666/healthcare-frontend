@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStore } from './api'
+import { setMonitoringUser } from './monitoring'
 import type { AuthUser } from './roles'
 
 interface LoginResponse {
@@ -15,6 +16,10 @@ interface AuthContextValue {
   isLoading: boolean
   login: (email: string, password: string) => Promise<AuthUser>
   logout: () => void
+  /** Swap in a new token for the same user (after a password change). */
+  replaceToken: (token: string) => void
+  /** End every session of this user on all devices, then sign out here. */
+  signOutEverywhere: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -42,6 +47,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     retry: false,
   })
 
+  // Error reports carry only the staff id, never names.
+  const signedInId = token ? (me.data?.id ?? null) : null
+  useEffect(() => {
+    setMonitoringUser(signedInId)
+  }, [signedInId])
+
   const login = useCallback(
     async (email: string, password: string) => {
       const result = await api<LoginResponse>('/auth/login', {
@@ -56,14 +67,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [queryClient],
   )
 
+  const replaceToken = useCallback(
+    (next: string) => {
+      const current = token ? queryClient.getQueryData<AuthUser>(['auth', 'me', token]) : undefined
+      tokenStore.set(next)
+      if (current) queryClient.setQueryData(['auth', 'me', next], current)
+      setToken(next)
+    },
+    [queryClient, token],
+  )
+
+  const signOutEverywhere = useCallback(async () => {
+    await api('/auth/sign-out-everywhere', { method: 'POST' })
+    logout()
+  }, [logout])
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: token ? (me.data ?? null) : null,
       isLoading: !!token && me.isPending,
       login,
       logout,
+      replaceToken,
+      signOutEverywhere,
     }),
-    [token, me.data, me.isPending, login, logout],
+    [token, me.data, me.isPending, login, logout, replaceToken, signOutEverywhere],
   )
 
   return <AuthContext value={value}>{children}</AuthContext>

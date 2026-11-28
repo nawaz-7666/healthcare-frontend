@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth'
 import { PASSWORD_HINT, PASSWORD_RULE } from './staff/staff-page'
 
 export function ChangePasswordPage() {
-  const { user, logout } = useAuth()
+  const { user, logout, replaceToken } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [current, setCurrent] = useState('')
@@ -30,9 +30,11 @@ export function ChangePasswordPage() {
     if (next === current) return setError('Choose a password different from the current one')
     setSaving(true)
     try {
-      await api('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) })
+      // Other devices are signed out; this one gets a fresh token.
+      const { accessToken } = await api<{ accessToken: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: current, newPassword: next }) })
+      replaceToken(accessToken)
       await queryClient.invalidateQueries({ queryKey: ['auth', 'me'] })
-      toast.success('Password changed')
+      toast.success('Password changed. You were signed out on other devices.')
       navigate('/', { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change password')

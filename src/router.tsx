@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react'
 import { createBrowserRouter } from 'react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { RequireAuth } from '@/components/require-auth'
+import { RouteError } from '@/components/route-error'
 import { navItems } from '@/lib/navigation'
 import { ComingSoonPage } from '@/pages/coming-soon'
 import { DashboardPage } from '@/pages/dashboard'
@@ -21,6 +22,8 @@ export const router = createBrowserRouter([
   {
     // Shown while the first page's code downloads.
     HydrateFallback: PageLoading,
+    // Friendly page (and an error report) instead of a blank screen when something crashes.
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/book', lazy: async () => ({ Component: (await import('@/pages/book-appointment')).BookAppointmentPage }) },

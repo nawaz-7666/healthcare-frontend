@@ -1,4 +1,4 @@
-import { KeyRound, LogOut, Menu } from 'lucide-react'
+import { KeyRound, LogOut, Menu, MonitorX } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Brand } from '@/components/brand'
@@ -53,7 +53,7 @@ function SideNav({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void
 }
 
 export function AppLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, signOutEverywhere } = useAuth()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   if (!user) return null
@@ -102,6 +102,14 @@ export function AppLayout() {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate('/change-password')}>
                   <KeyRound /> Change password
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() =>
+                    window.confirm('Sign out on every computer and phone where you are signed in?') &&
+                    signOutEverywhere().catch(() => logout())
+                  }
+                >
+                  <MonitorX /> Sign out everywhere
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout}>
                   <LogOut /> Sign out

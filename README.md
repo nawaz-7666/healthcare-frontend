@@ -38,8 +38,8 @@ src/
 ## Deployment (Cloudflare Pages)
 
 - Build command: `npm run build` · Output directory: `dist`
-- Environment variable: `VITE_API_URL` = the deployed backend URL, e.g. `https://<service>.onrender.com/api`
-- `public/_headers` adds security headers. Without a `404.html`, Pages serves `index.html` for every route (SPA mode).
+- Environment variables: `VITE_API_URL` = the deployed backend URL, e.g. `https://<service>.onrender.com/api`; optional `VITE_SENTRY_DSN` for error monitoring (no patient data is sent)
+- `public/_headers` adds security headers and a Content-Security-Policy. **If the API address changes, update `connect-src` there.** Without a `404.html`, Pages serves `index.html` for every route (SPA mode).
 
 ## Security notes
 

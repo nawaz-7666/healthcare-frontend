@@ -7,7 +7,10 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api'
 import { AuthProvider } from '@/lib/auth'
 import { router } from '@/router'
+import { initMonitoring } from '@/lib/monitoring'
 import './index.css'
+
+initMonitoring()
 
 const queryClient = new QueryClient({
   defaultOptions: {
