@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CalendarPlus, Pencil, Phone, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BedDouble, CalendarPlus, FlaskConical, Pencil, Phone, TriangleAlert } from 'lucide-react'
+import { LabOrderDialog } from '@/components/lab-dialogs'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState, PageHeader } from '@/components/page-header'
-import { AppointmentStatusBadge, SeverityBadge } from '@/components/status-badges'
+import { AppointmentStatusBadge, LabStatusBadge, ResultFlagMark, SeverityBadge } from '@/components/status-badges'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -49,12 +50,16 @@ export function PatientDetailPage() {
   const canEditClinical = user?.role === 'DOCTOR' || user?.role === 'NURSE'
   const canEditDemographics = user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST' || user?.role === 'NURSE'
   const canBook = user?.role === 'ADMIN' || user?.role === 'RECEPTIONIST' || user?.role === 'NURSE'
+  const canOrderLab = ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECH'].includes(user?.role ?? '')
+  const canAdmit = ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'].includes(user?.role ?? '')
+  const [orderingLab, setOrderingLab] = useState(false)
 
   if (isError) return <EmptyState>{error.message}</EmptyState>
   if (isPending) return <Skeleton className="h-96 w-full" />
 
   const activeAllergies = p.allergies.filter((a) => a.isActive)
   const latest = p.vitals[0]
+  const currentAdmission = p.admissions.find((a) => a.status === 'ADMITTED')
 
   return (
     <div className="flex flex-col gap-4">
@@ -77,13 +82,34 @@ export function PatientDetailPage() {
           </span>
         }
         actions={
-          canBook && (
-            <Link to={`/appointments?book=1&patientId=${p.id}`} className={buttonVariants({ variant: 'outline' })}>
-              <CalendarPlus /> Book appointment
-            </Link>
-          )
+          <>
+            {canOrderLab && (
+              <Button variant="outline" onClick={() => setOrderingLab(true)}>
+                <FlaskConical /> Order tests
+              </Button>
+            )}
+            {canAdmit && !currentAdmission && (
+              <Link to={`/admissions?admit=1&patientId=${p.id}`} className={buttonVariants({ variant: 'outline' })}>
+                <BedDouble /> Admit
+              </Link>
+            )}
+            {canBook && (
+              <Link to={`/appointments?book=1&patientId=${p.id}`} className={buttonVariants({ variant: 'outline' })}>
+                <CalendarPlus /> Book appointment
+              </Link>
+            )}
+          </>
         }
       />
+
+      {currentAdmission && (
+        <Link to={`/admissions/${currentAdmission.id}`} className="flex items-center gap-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900 hover:underline">
+          <BedDouble className="size-4" aria-hidden />
+          Currently admitted since {formatDateTime(currentAdmission.admittedAt)} ({currentAdmission.admissionNumber})
+          {currentAdmission.provisionalDiagnosis && ` · ${currentAdmission.provisionalDiagnosis}`}
+        </Link>
+      )}
+      {orderingLab && <LabOrderDialog patient={{ id: p.id, label: `${fullName(p)} · ${p.uhid}` }} onClose={() => setOrderingLab(false)} />}
 
       {activeAllergies.length > 0 && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
@@ -107,6 +133,7 @@ export function PatientDetailPage() {
           <TabsTrigger value="history">History ({p.medicalHistory.length})</TabsTrigger>
           <TabsTrigger value="medicines">Medicines ({p.medications.filter((m) => m.isCurrent).length})</TabsTrigger>
           <TabsTrigger value="vitals">Vitals</TabsTrigger>
+          <TabsTrigger value="lab">Lab results ({p.labOrders.length})</TabsTrigger>
           <TabsTrigger value="visits">Visits & appointments</TabsTrigger>
         </TabsList>
 
@@ -310,6 +337,50 @@ export function PatientDetailPage() {
                 </TableBody>
               </Table>
             </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="lab" className="mt-4 flex flex-col gap-3">
+          {p.labOrders.length === 0 ? (
+            <EmptyState>No lab tests yet.</EmptyState>
+          ) : (
+            p.labOrders.map((o) => (
+              <Card key={o.id} size="sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between text-sm">
+                    <span>
+                      {formatDateTime(o.orderedAt)} · {o.orderNumber}
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <LabStatusBadge status={o.status} />
+                      {o.items.some((i) => i.status === 'COMPLETED') && (
+                        <Link to={`/print/lab/${o.id}`} target="_blank" className="text-xs font-normal text-primary hover:underline">
+                          Print report
+                        </Link>
+                      )}
+                    </span>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2 text-sm">
+                  {o.items.map((item) => (
+                    <div key={item.id}>
+                      <span className="font-medium">{item.labTest.name}</span> <LabStatusBadge status={item.status} />
+                      {item.results.length > 0 && (
+                        <ul className="mt-1 grid gap-x-4 text-xs sm:grid-cols-2">
+                          {item.results.map((r) => (
+                            <li key={r.parameterName}>
+                              {r.parameterName}: <span className="font-medium">{r.value}</span> {r.unit}
+                              <ResultFlagMark flag={r.flag} />
+                              <span className="text-muted-foreground"> ({r.referenceRange ?? '—'})</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            ))
           )}
         </TabsContent>
 

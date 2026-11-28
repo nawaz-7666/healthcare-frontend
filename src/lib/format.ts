@@ -100,3 +100,24 @@ export const toOptions = <K extends string>(labels: Record<K, string>) =>
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : 'Something went wrong'
 }
+
+export const paymentModeLabels = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', BANK_TRANSFER: 'Bank transfer' } as const
+export const billStatusLabels = { DRAFT: 'Draft', FINALIZED: 'Unpaid', PARTIALLY_PAID: 'Part paid', PAID: 'Paid', CANCELLED: 'Cancelled' } as const
+export const labStatusLabels = { ORDERED: 'Ordered', SAMPLE_COLLECTED: 'Sample collected', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' } as const
+export const roomTypeLabels = { GENERAL: 'General ward', SEMI_PRIVATE: 'Semi-private', PRIVATE: 'Private' } as const
+export const dischargeTypeLabels = { NORMAL: 'Normal discharge', LAMA: 'Left against medical advice', REFERRED: 'Referred elsewhere', DEATH: 'Death' } as const
+
+/** Rupees typed by a person ("1,500.50") → paise, or null if not a valid amount. */
+export function rupeesToPaise(text: string): number | null {
+  const n = Number(text.replace(/[₹,\s]/g, ''))
+  if (text.trim() === '' || Number.isNaN(n) || n < 0) return null
+  return Math.round(n * 100)
+}
+
+/** Days between admission and discharge/now, counting both ends (matches the billing rule). */
+export function stayDays(admittedAt: string, dischargedAt?: string | null): number {
+  const toDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10)
+  const a = new Date(`${toDay(admittedAt)}T00:00:00Z`).getTime()
+  const b = new Date(`${toDay(dischargedAt ?? new Date().toISOString())}T00:00:00Z`).getTime()
+  return Math.round((b - a) / 86_400_000) + 1
+}

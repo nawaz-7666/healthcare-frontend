@@ -27,6 +27,9 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          // Printable pages: no app chrome.
+          { path: 'print/bill/:id', lazy: async () => ({ Component: (await import('@/pages/print/print-pages')).PrintBillPage }) },
+          { path: 'print/lab/:id', lazy: async () => ({ Component: (await import('@/pages/print/print-pages')).PrintLabReportPage }) },
           {
             element: <AppLayout />,
             children: [
@@ -37,6 +40,11 @@ export const router = createBrowserRouter([
               { path: 'patients/:id', lazy: async () => ({ Component: (await import('@/pages/patients/patient-detail')).PatientDetailPage }) },
               { path: 'appointments', lazy: async () => ({ Component: (await import('@/pages/appointments/appointments-page')).AppointmentsPage }) },
               { path: 'doctors', lazy: async () => ({ Component: (await import('@/pages/doctors/doctors-page')).DoctorsPage }) },
+              { path: 'admissions', lazy: async () => ({ Component: (await import('@/pages/admissions/admissions-page')).AdmissionsPage }) },
+              { path: 'admissions/:id', lazy: async () => ({ Component: (await import('@/pages/admissions/admission-detail')).AdmissionDetailPage }) },
+              { path: 'lab', lazy: async () => ({ Component: (await import('@/pages/lab/lab-page')).LabPage }) },
+              { path: 'billing', lazy: async () => ({ Component: (await import('@/pages/billing/billing-page')).BillingPage }) },
+              { path: 'billing/:id', lazy: async () => ({ Component: (await import('@/pages/billing/bill-detail')).BillDetailPage }) },
               { path: 'staff', lazy: async () => ({ Component: (await import('@/pages/staff/staff-page')).StaffPage }) },
               // Modules not built yet show a placeholder page.
               ...navItems

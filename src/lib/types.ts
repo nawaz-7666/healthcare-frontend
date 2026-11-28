@@ -101,6 +101,28 @@ export interface PatientDetail extends Omit<PatientSummary, 'allergies'> {
     reason: string | null
     doctor: { id: string; fullName: string; specialty: { name: string } }
   }[]
+  labOrders: {
+    id: string
+    orderNumber: string
+    orderedAt: string
+    status: 'ORDERED' | 'SAMPLE_COLLECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+    items: {
+      id: string
+      status: 'ORDERED' | 'SAMPLE_COLLECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+      completedAt: string | null
+      labTest: { name: string; code: string }
+      results: { parameterName: string; value: string; unit: string | null; referenceRange: string | null; flag: 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL' | 'ABNORMAL' }[]
+    }[]
+  }[]
+  admissions: {
+    id: string
+    admissionNumber: string
+    admittedAt: string
+    dischargedAt: string | null
+    status: 'ADMITTED' | 'DISCHARGED' | 'CANCELLED'
+    provisionalDiagnosis: string | null
+    finalDiagnosis: string | null
+  }[]
   visits: {
     id: string
     visitDate: string
@@ -189,4 +211,190 @@ export interface StaffMember {
   lastLoginAt: string | null
   createdAt: string
   doctor: { id: string; fullName: string } | null
+}
+
+// ── Phase 2: admissions, lab, billing ──
+
+export type PaymentMode = 'CASH' | 'UPI' | 'CARD' | 'BANK_TRANSFER'
+export type BillStatus = 'DRAFT' | 'FINALIZED' | 'PARTIALLY_PAID' | 'PAID' | 'CANCELLED'
+export type LabStatus = 'ORDERED' | 'SAMPLE_COLLECTED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED'
+export type ResultFlag = 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL' | 'ABNORMAL'
+export type RoomType = 'GENERAL' | 'SEMI_PRIVATE' | 'PRIVATE'
+
+export interface PatientRef {
+  id: string
+  uhid: string
+  firstName: string
+  lastName: string | null
+  gender: Gender
+  dateOfBirth: string | null
+  phone: string
+}
+
+export interface BoardRoom {
+  id: string
+  roomNumber: string
+  type: RoomType
+  floor: number | null
+  dailyCharge: number
+  nursingChargePerDay: number
+  beds: {
+    id: string
+    bedNumber: string
+    status: 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE' | 'RESERVED'
+    current: { id: string; admissionNumber: string; admittedAt: string; patient: PatientRef; admittingDoctor: { fullName: string } } | null
+  }[]
+}
+
+export interface AdmissionSummary {
+  id: string
+  admissionNumber: string
+  admittedAt: string
+  dischargedAt: string | null
+  status: 'ADMITTED' | 'DISCHARGED' | 'CANCELLED'
+  reason: string | null
+  provisionalDiagnosis: string | null
+  patient: PatientRef
+  admittingDoctor: { id: string; fullName: string }
+  currentBed: { bedNumber: string; room: { roomNumber: string; type: RoomType } } | null
+}
+
+export interface Payment {
+  id: string
+  receiptNumber: string
+  type: 'PAYMENT' | 'ADVANCE' | 'REFUND'
+  mode: PaymentMode
+  amount: number
+  referenceNumber: string | null
+  receivedAt: string
+  notes: string | null
+  billId: string | null
+}
+
+export interface AdmissionDetail extends Omit<AdmissionSummary, 'currentBed' | 'patient'> {
+  finalDiagnosis: string | null
+  dischargeType: 'NORMAL' | 'LAMA' | 'REFERRED' | 'DEATH' | null
+  dischargeSummary: string | null
+  patient: PatientRef & { bloodGroup: BloodGroup; allergies: { allergen: string; severity: AllergySeverity }[] }
+  admittingDoctor: { id: string; fullName: string; specialty: { name: string } }
+  bedAssignments: {
+    id: string
+    assignedAt: string
+    releasedAt: string | null
+    dailyCharge: number
+    nursingChargePerDay: number
+    reason: string | null
+    bed: { id: string; bedNumber: string; room: { roomNumber: string; type: RoomType } }
+  }[]
+  doctorVisits: { id: string; visitedAt: string; fee: number; notes: string | null; doctor: { id: string; fullName: string } }[]
+  payments: Payment[]
+  bills: { id: string; billNumber: string; status: BillStatus; totalAmount: number; paidAmount: number }[]
+}
+
+export interface LabParameter {
+  id: string
+  name: string
+  unit: string | null
+  refLow: string | null
+  refHigh: string | null
+  referenceText: string | null
+  sortOrder: number
+}
+
+export interface LabTest {
+  id: string
+  code: string
+  name: string
+  category: string
+  sampleType: string | null
+  price: number
+  turnaroundHours: number | null
+  isActive: boolean
+  parameters: LabParameter[]
+}
+
+export interface LabResult {
+  id: string
+  parameterId: string | null
+  parameterName: string
+  value: string
+  unit: string | null
+  referenceRange: string | null
+  flag: ResultFlag
+}
+
+export interface LabOrder {
+  id: string
+  orderNumber: string
+  status: LabStatus
+  orderedAt: string
+  notes: string | null
+  patient: PatientRef
+  orderedByDoctor: { id: string; fullName: string } | null
+  admission: { id: string; admissionNumber: string } | null
+  items: {
+    id: string
+    status: LabStatus
+    price: number
+    sampleCollectedAt: string | null
+    completedAt: string | null
+    labTest: LabTest
+    results: LabResult[]
+  }[]
+}
+
+export interface BillItem {
+  id: string
+  category: string
+  description: string
+  serviceDate: string
+  quantity: string
+  unitPrice: number
+  discountAmount: number
+  taxRatePercent: string
+  taxAmount: number
+  amount: number
+  sourceType: string | null
+}
+
+export interface Bill {
+  id: string
+  billNumber: string
+  type: 'OPD' | 'IPD' | 'LAB' | 'PHARMACY'
+  status: BillStatus
+  subtotal: number
+  discountAmount: number
+  taxAmount: number
+  totalAmount: number
+  paidAmount: number
+  notes: string | null
+  finalizedAt: string | null
+  createdAt: string
+  patient: PatientRef & { addressLine?: string | null; city?: string | null }
+  admission: { id: string; admissionNumber: string; admittedAt?: string; dischargedAt?: string | null; status?: string } | null
+  items?: BillItem[]
+  payments?: Payment[]
+}
+
+export interface ServiceCharge {
+  id: string
+  code: string
+  name: string
+  category: 'PROCEDURE' | 'NURSING' | 'CONSUMABLE' | 'OTHER'
+  price: number
+  gstRatePercent: string
+  isActive: boolean
+}
+
+export interface HospitalProfile {
+  name: string
+  tagline: string | null
+  addressLine: string | null
+  city: string | null
+  state: string | null
+  pincode: string | null
+  phone: string | null
+  email: string | null
+  gstin: string | null
+  registrationNumber: string | null
 }
