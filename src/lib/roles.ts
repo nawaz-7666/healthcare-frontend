@@ -6,6 +6,7 @@ export interface AuthUser {
   fullName: string
   role: Role
   doctorId: string | null
+  mustChangePassword: boolean
 }
 
 export const roleLabels: Record<Role, string> = {

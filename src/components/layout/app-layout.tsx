@@ -1,6 +1,6 @@
-import { LogOut, Menu } from 'lucide-react'
+import { KeyRound, LogOut, Menu } from 'lucide-react'
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { Brand } from '@/components/brand'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -54,6 +54,7 @@ function SideNav({ user, onNavigate }: { user: AuthUser; onNavigate?: () => void
 
 export function AppLayout() {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   if (!user) return null
 
@@ -99,6 +100,9 @@ export function AppLayout() {
                   </DropdownMenuLabel>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate('/change-password')}>
+                  <KeyRound /> Change password
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={logout}>
                   <LogOut /> Sign out
                 </DropdownMenuItem>

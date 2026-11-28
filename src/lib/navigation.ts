@@ -25,13 +25,13 @@ const ALL: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'NURSE', 'LAB_TECH', 'AC
 
 export const navItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ALL },
-  { to: '/appointments', label: 'Appointments', icon: CalendarDays, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE'], phase: 1 },
-  { to: '/patients', label: 'Patients', icon: Users, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT'], phase: 1 },
-  { to: '/doctors', label: 'Doctors', icon: Stethoscope, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE'], phase: 1 },
+  { to: '/appointments', label: 'Appointments', icon: CalendarDays, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE'] },
+  { to: '/patients', label: 'Patients', icon: Users, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT'] },
+  { to: '/doctors', label: 'Doctors', icon: Stethoscope, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT'] },
   { to: '/admissions', label: 'Admissions & Beds', icon: BedDouble, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'ACCOUNTANT'], phase: 2 },
   { to: '/lab', label: 'Laboratory', icon: FlaskConical, roles: ['LAB_TECH', 'DOCTOR', 'NURSE', 'RECEPTIONIST'], phase: 2 },
   { to: '/billing', label: 'Billing', icon: ReceiptIndianRupee, roles: ['ACCOUNTANT', 'RECEPTIONIST'], phase: 2 },
-  { to: '/staff', label: 'Staff & Access', icon: ShieldCheck, roles: [], phase: 1 },
+  { to: '/staff', label: 'Staff & Access', icon: ShieldCheck, roles: [] },
 ]
 
 export function navItemsFor(role: Role) {

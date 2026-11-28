@@ -9,4 +9,10 @@ export default defineConfig({
   resolve: {
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
+  build: {
+    // Pages are lazy-loaded (see src/router.tsx). The entry chunk is the shared libraries
+    // (React, Base UI, React Router, Zod, TanStack Query): ~725 kB minified, ~230 kB gzipped.
+    // Warn only if it grows well beyond that.
+    chunkSizeWarningLimit: 900,
+  },
 })
