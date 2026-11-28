@@ -121,3 +121,10 @@ export function stayDays(admittedAt: string, dischargedAt?: string | null): numb
   const b = new Date(`${toDay(dischargedAt ?? new Date().toISOString())}T00:00:00Z`).getTime()
   return Math.round((b - a) / 86_400_000) + 1
 }
+
+/** "Amoxicillin 500" + "500 mg" → "Amoxicillin 500" (no repeated strength); "Calamine" + "8%" → "Calamine 8%". */
+export function medicineLabel(name: string, strength: string | null | undefined): string {
+  if (!strength) return name
+  const number = strength.match(/\d+(\.\d+)?/)?.[0]
+  return number && name.includes(number) ? name : `${name} ${strength}`
+}

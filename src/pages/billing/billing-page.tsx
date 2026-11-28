@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil, Plus } from 'lucide-react'
+import { Download, Loader2, Pencil, Plus } from 'lucide-react'
+import { downloadFile } from '@/lib/download'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -303,6 +304,12 @@ function Reports() {
           <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="ml-auto w-40" aria-label="From" />
           <span className="text-sm font-normal">to</span>
           <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" aria-label="To" />
+          <Button size="sm" variant="outline" onClick={() => downloadFile(`/exports/collections.csv?from=${from}&to=${to}`, 'collections.csv').catch((e) => toast.error(e.message))}>
+            <Download /> Collections
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => downloadFile(`/exports/bills.csv?from=${from}&to=${to}`, 'bills.csv').catch((e) => toast.error(e.message))}>
+            <Download /> Bills
+          </Button>
         </CardTitle>
       </CardHeader>
       <CardContent>

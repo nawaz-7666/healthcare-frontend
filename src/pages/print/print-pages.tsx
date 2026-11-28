@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { ageFrom, formatDate, formatDateTime, formatINR, fullName, genderLabels, paymentModeLabels } from '@/lib/format'
-import type { Bill, HospitalProfile, LabOrder } from '@/lib/types'
+import type { Bill, HospitalProfile, LabOrder, Prescription } from '@/lib/types'
 
 /** A4-style page with the hospital letterhead. The toolbar is hidden when printing. */
 function PrintShell({ title, children }: { title: string; children: ReactNode }) {
@@ -198,6 +198,68 @@ export function PrintLabReportPage() {
       <div className="mt-12 flex justify-between text-xs">
         <span>Printed by {user?.fullName}</span>
         <span className="border-t border-black px-6 pt-1">Lab technician / Pathologist</span>
+      </div>
+    </PrintShell>
+  )
+}
+
+export function PrintPrescriptionPage() {
+  const { id = '' } = useParams()
+  const { data: rx, isPending, isError, error } = useQuery({ queryKey: ['prescription', id], queryFn: () => api<Prescription>(`/prescriptions/${id}`) })
+  if (isError) return <p className="p-6">{error.message}</p>
+  if (isPending) return <p className="p-6">Loading…</p>
+  return (
+    <PrintShell title="Prescription">
+      <PatientBlock
+        patient={rx.patient}
+        right={
+          <>
+            <p className="font-semibold">{rx.doctor.fullName}</p>
+            <p>{[rx.doctor.qualification, rx.doctor.specialty.name].filter(Boolean).join(' · ')}</p>
+            {rx.doctor.registrationNumber && <p>Reg. No. {rx.doctor.registrationNumber}</p>}
+            <p>Date {formatDate(rx.createdAt)}</p>
+          </>
+        }
+      />
+      {rx.patient.allergies && rx.patient.allergies.length > 0 && (
+        <p className="mb-3 border border-black px-2 py-1 text-xs font-semibold">Allergies: {rx.patient.allergies.map((a) => a.allergen).join(', ')}</p>
+      )}
+      <p className="text-2xl font-bold">℞</p>
+      <table className="mt-1 w-full border-collapse text-sm">
+        <thead>
+          <tr className="border-y border-black text-left text-xs">
+            <th className="py-1">#</th>
+            <th>Medicine</th>
+            <th>Dose</th>
+            <th>When</th>
+            <th>Days</th>
+            <th className="text-right">Qty</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rx.items.map((i, n) => (
+            <tr key={i.id} className="border-b border-neutral-200 align-top [&>td]:py-1.5">
+              <td>{n + 1}</td>
+              <td>
+                <span className="font-medium">{i.medicineName}</span>
+                {i.instructions && <span className="block text-xs">{i.instructions}</span>}
+              </td>
+              <td>{i.dosage ?? ''}</td>
+              <td>{i.frequency ?? ''}</td>
+              <td>{i.durationDays ?? ''}</td>
+              <td className="text-right">{i.quantity ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rx.notes && (
+        <section className="mt-4 text-sm">
+          <p className="font-semibold">Advice</p>
+          <p className="whitespace-pre-line">{rx.notes}</p>
+        </section>
+      )}
+      <div className="mt-16 flex justify-end text-xs">
+        <span className="border-t border-black px-6 pt-1">{rx.doctor.fullName}</span>
       </div>
     </PrintShell>
   )

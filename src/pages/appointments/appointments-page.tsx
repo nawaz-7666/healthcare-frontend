@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, ChevronLeft, ChevronRight, Globe, MoreHorizontal, Phone, UserRound } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, Download, Globe, MoreHorizontal, Phone, UserRound } from 'lucide-react'
+import { PrescriptionDialog } from '@/components/prescription-dialog'
+import { downloadFile } from '@/lib/download'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
@@ -26,7 +28,7 @@ import type { Appointment } from '@/lib/types'
 import { doctorOptions, useDoctors } from '@/lib/use-doctors'
 import { BookAppointmentDialog, CancelDialog, CheckInDialog, CompleteDialog, RescheduleDialog } from './appointment-dialogs'
 
-type DialogKind = 'checkIn' | 'complete' | 'reschedule' | 'cancel'
+type DialogKind = 'checkIn' | 'complete' | 'reschedule' | 'cancel' | 'prescribe'
 
 export function AppointmentsPage() {
   const { user } = useAuth()
@@ -79,11 +81,19 @@ export function AppointmentsPage() {
             : `${data.length} appointment${data.length === 1 ? '' : 's'} · ${counts.BOOKED ?? 0} waiting to arrive · ${counts.CHECKED_IN ?? 0} checked in · ${counts.COMPLETED ?? 0} completed`)
         }
         actions={
-          canManage && (
-            <Button onClick={() => update({ book: '1' })}>
-              <CalendarPlus /> Book appointment
+          <>
+            <Button
+              variant="outline"
+              onClick={() => downloadFile(`/exports/appointments.csv?date=${date}`, `appointments_${date}.csv`).catch((e) => toast.error(e.message))}
+            >
+              <Download /> Export
             </Button>
-          )
+            {canManage && (
+              <Button onClick={() => update({ book: '1' })}>
+                <CalendarPlus /> Book appointment
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -147,6 +157,7 @@ export function AppointmentsPage() {
                 const actions = [
                   canManage && a.status === 'BOOKED' && isToday && { label: 'Check in', run: () => setActive({ kind: 'checkIn', appointment: a }) },
                   ownAppointment && a.status === 'CHECKED_IN' && { label: 'Write notes & complete', run: () => setActive({ kind: 'complete', appointment: a }) },
+                  ownAppointment && a.patient && (a.status === 'CHECKED_IN' || a.status === 'COMPLETED') && { label: 'Write prescription', run: () => setActive({ kind: 'prescribe', appointment: a }) },
                   canManage && a.status === 'BOOKED' && { label: 'Reschedule', run: () => setActive({ kind: 'reschedule', appointment: a }) },
                   canManage && a.status === 'BOOKED' && date <= todayIST() && { label: 'Mark no-show', run: () => noShow.mutate(a.id) },
                   canManage && (a.status === 'BOOKED' || a.status === 'CHECKED_IN') && { label: 'Cancel', run: () => setActive({ kind: 'cancel', appointment: a }), danger: true },
@@ -233,6 +244,13 @@ export function AppointmentsPage() {
       {active?.kind === 'complete' && <CompleteDialog appointment={active.appointment} onClose={() => setActive(null)} />}
       {active?.kind === 'reschedule' && <RescheduleDialog appointment={active.appointment} onClose={() => setActive(null)} />}
       {active?.kind === 'cancel' && <CancelDialog appointment={active.appointment} onClose={() => setActive(null)} />}
+      {active?.kind === 'prescribe' && active.appointment.patient && (
+        <PrescriptionDialog
+          patient={{ id: active.appointment.patient.id, label: `${fullName(active.appointment.patient)} · ${active.appointment.patient.uhid}` }}
+          appointmentId={active.appointment.id}
+          onClose={() => setActive(null)}
+        />
+      )}
     </div>
   )
 }

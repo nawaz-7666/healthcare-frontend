@@ -114,6 +114,13 @@ export interface PatientDetail extends Omit<PatientSummary, 'allergies'> {
       results: { parameterName: string; value: string; unit: string | null; referenceRange: string | null; flag: 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL' | 'ABNORMAL' }[]
     }[]
   }[]
+  prescriptions: {
+    id: string
+    createdAt: string
+    notes: string | null
+    doctor: { fullName: string }
+    items: { id: string; medicineName: string; dosage: string | null; frequency: string | null; durationDays: number | null; quantity: number | null; dispensedQuantity: number; instructions: string | null }[]
+  }[]
   admissions: {
     id: string
     admissionNumber: string
@@ -397,4 +404,71 @@ export interface HospitalProfile {
   email: string | null
   gstin: string | null
   registrationNumber: string | null
+}
+
+// ── Phase 3: pharmacy, prescriptions, settings ──
+
+export interface MedicineBatch {
+  id: string
+  batchNumber: string
+  expiryDate: string
+  quantity: number
+  purchasePrice: number | null
+  receivedAt: string
+}
+
+export interface Medicine {
+  id: string
+  name: string
+  genericName: string | null
+  form: string | null
+  strength: string | null
+  unitPrice: number
+  gstRatePercent: string
+  reorderLevel: number
+  isActive: boolean
+  stock: number
+  expiredStock: number
+  nextExpiry: string | null
+  batches: MedicineBatch[]
+}
+
+export interface PrescriptionItem {
+  id: string
+  medicineId: string | null
+  medicineName: string
+  dosage: string | null
+  frequency: string | null
+  durationDays: number | null
+  quantity: number | null
+  dispensedQuantity: number
+  instructions: string | null
+  medicine?: { id: string; name: string; strength: string | null; unitPrice: number } | null
+}
+
+export interface Prescription {
+  id: string
+  createdAt: string
+  notes: string | null
+  patient: PatientRef & { allergies?: { allergen: string; severity: AllergySeverity }[] }
+  doctor: { id: string; fullName: string; qualification: string | null; registrationNumber: string | null; specialty: { name: string } }
+  admission: { id: string; admissionNumber: string; status: string } | null
+  items: PrescriptionItem[]
+}
+
+export interface AllergyWarning {
+  medicine: string
+  allergen: string
+  severity: AllergySeverity
+}
+
+export interface RoomWithBeds {
+  id: string
+  roomNumber: string
+  type: RoomType
+  floor: number | null
+  dailyCharge: number
+  nursingChargePerDay: number
+  isActive: boolean
+  beds: { id: string; bedNumber: string; status: string }[]
 }

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRightLeft, FlaskConical, IndianRupee, Loader2, LogOut, NotebookPen, ReceiptIndianRupee, Stethoscope, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, FlaskConical, IndianRupee, Loader2, LogOut, NotebookPen, Pill, ReceiptIndianRupee, Stethoscope, TriangleAlert } from 'lucide-react'
+import { PrescriptionDialog } from '@/components/prescription-dialog'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -285,7 +286,7 @@ function RunningBill({ admission }: { admission: AdmissionDetail }) {
 export function AdmissionDetailPage() {
   const { id = '' } = useParams()
   const { user } = useAuth()
-  const [dialog, setDialog] = useState<'round' | 'transfer' | 'clinical' | 'discharge' | 'lab' | 'advance' | null>(null)
+  const [dialog, setDialog] = useState<'round' | 'transfer' | 'clinical' | 'discharge' | 'lab' | 'advance' | 'prescribe' | null>(null)
   const { data: a, isPending, isError, error } = useQuery({ queryKey: ['admission', id], queryFn: () => api<AdmissionDetail>(`/admissions/${id}`) })
   const { data: labOrders } = useQuery({ queryKey: ['lab-orders', 'admission', id], queryFn: () => api<LabOrder[]>(`/lab-orders?admissionId=${id}`) })
 
@@ -351,6 +352,11 @@ export function AdmissionDetailPage() {
             {admitted && canBill && (
               <Button variant="outline" onClick={() => setDialog('advance')}>
                 <IndianRupee /> Take advance
+              </Button>
+            )}
+            {isDoctor && admitted && (
+              <Button variant="outline" onClick={() => setDialog('prescribe')}>
+                <Pill /> Prescribe
               </Button>
             )}
             {isDoctor && (
@@ -525,6 +531,7 @@ export function AdmissionDetailPage() {
       {dialog === 'transfer' && <TransferDialog admission={a} onClose={() => setDialog(null)} />}
       {(dialog === 'clinical' || dialog === 'discharge') && <ClinicalDialog admission={a} mode={dialog} onClose={() => setDialog(null)} />}
       {dialog === 'lab' && <LabOrderDialog patient={{ id: a.patient.id, label: `${fullName(a.patient)} · ${a.admissionNumber}` }} admissionId={a.id} onClose={() => setDialog(null)} />}
+      {dialog === 'prescribe' && <PrescriptionDialog patient={{ id: a.patient.id, label: `${fullName(a.patient)} · ${a.admissionNumber}` }} admissionId={a.id} onClose={() => setDialog(null)} />}
       {dialog === 'advance' && <PaymentDialog admissionId={a.id} title={`Advance deposit — ${fullName(a.patient)}`} onClose={() => setDialog(null)} />}
     </div>
   )

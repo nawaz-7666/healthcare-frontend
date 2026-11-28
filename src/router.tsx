@@ -29,6 +29,7 @@ export const router = createBrowserRouter([
         children: [
           // Printable pages: no app chrome.
           { path: 'print/bill/:id', lazy: async () => ({ Component: (await import('@/pages/print/print-pages')).PrintBillPage }) },
+          { path: 'print/prescription/:id', lazy: async () => ({ Component: (await import('@/pages/print/print-pages')).PrintPrescriptionPage }) },
           { path: 'print/lab/:id', lazy: async () => ({ Component: (await import('@/pages/print/print-pages')).PrintLabReportPage }) },
           {
             element: <AppLayout />,
@@ -45,6 +46,8 @@ export const router = createBrowserRouter([
               { path: 'lab', lazy: async () => ({ Component: (await import('@/pages/lab/lab-page')).LabPage }) },
               { path: 'billing', lazy: async () => ({ Component: (await import('@/pages/billing/billing-page')).BillingPage }) },
               { path: 'billing/:id', lazy: async () => ({ Component: (await import('@/pages/billing/bill-detail')).BillDetailPage }) },
+              { path: 'pharmacy', lazy: async () => ({ Component: (await import('@/pages/pharmacy/pharmacy-page')).PharmacyPage }) },
+              { path: 'settings', lazy: async () => ({ Component: (await import('@/pages/settings/settings-page')).SettingsPage }) },
               { path: 'staff', lazy: async () => ({ Component: (await import('@/pages/staff/staff-page')).StaffPage }) },
               // Modules not built yet show a placeholder page.
               ...navItems

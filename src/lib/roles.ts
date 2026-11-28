@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'NURSE' | 'LAB_TECH' | 'ACCOUNTANT'
+export type Role = 'ADMIN' | 'DOCTOR' | 'RECEPTIONIST' | 'NURSE' | 'LAB_TECH' | 'ACCOUNTANT' | 'PHARMACIST'
 
 export interface AuthUser {
   id: string
@@ -16,4 +16,5 @@ export const roleLabels: Record<Role, string> = {
   NURSE: 'Nurse',
   LAB_TECH: 'Lab Technician',
   ACCOUNTANT: 'Accountant',
+  PHARMACIST: 'Pharmacist',
 }

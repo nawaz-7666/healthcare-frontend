@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BedDouble, CalendarPlus, FlaskConical, Pencil, Phone, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, BedDouble, CalendarPlus, FlaskConical, Pencil, Phone, Pill, TriangleAlert } from 'lucide-react'
 import { LabOrderDialog } from '@/components/lab-dialogs'
+import { PrescriptionDialog } from '@/components/prescription-dialog'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { toast } from 'sonner'
@@ -53,6 +54,8 @@ export function PatientDetailPage() {
   const canOrderLab = ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'LAB_TECH'].includes(user?.role ?? '')
   const canAdmit = ['ADMIN', 'DOCTOR', 'NURSE', 'RECEPTIONIST'].includes(user?.role ?? '')
   const [orderingLab, setOrderingLab] = useState(false)
+  const [prescribing, setPrescribing] = useState(false)
+  const isDoctor = user?.role === 'DOCTOR'
 
   if (isError) return <EmptyState>{error.message}</EmptyState>
   if (isPending) return <Skeleton className="h-96 w-full" />
@@ -83,6 +86,11 @@ export function PatientDetailPage() {
         }
         actions={
           <>
+            {isDoctor && (
+              <Button variant="outline" onClick={() => setPrescribing(true)}>
+                <Pill /> Write prescription
+              </Button>
+            )}
             {canOrderLab && (
               <Button variant="outline" onClick={() => setOrderingLab(true)}>
                 <FlaskConical /> Order tests
@@ -110,6 +118,9 @@ export function PatientDetailPage() {
         </Link>
       )}
       {orderingLab && <LabOrderDialog patient={{ id: p.id, label: `${fullName(p)} · ${p.uhid}` }} onClose={() => setOrderingLab(false)} />}
+      {prescribing && (
+        <PrescriptionDialog patient={{ id: p.id, label: `${fullName(p)} · ${p.uhid}` }} admissionId={currentAdmission?.id} onClose={() => setPrescribing(false)} />
+      )}
 
       {activeAllergies.length > 0 && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-900">
@@ -134,6 +145,7 @@ export function PatientDetailPage() {
           <TabsTrigger value="medicines">Medicines ({p.medications.filter((m) => m.isCurrent).length})</TabsTrigger>
           <TabsTrigger value="vitals">Vitals</TabsTrigger>
           <TabsTrigger value="lab">Lab results ({p.labOrders.length})</TabsTrigger>
+          <TabsTrigger value="rx">Prescriptions ({p.prescriptions.length})</TabsTrigger>
           <TabsTrigger value="visits">Visits & appointments</TabsTrigger>
         </TabsList>
 
@@ -378,6 +390,44 @@ export function PatientDetailPage() {
                       )}
                     </div>
                   ))}
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </TabsContent>
+
+        <TabsContent value="rx" className="mt-4 flex flex-col gap-3">
+          {p.prescriptions.length === 0 ? (
+            <EmptyState>No prescriptions yet.</EmptyState>
+          ) : (
+            p.prescriptions.map((rx) => (
+              <Card key={rx.id} size="sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center justify-between text-sm">
+                    <span>
+                      {formatDateTime(rx.createdAt)} · {rx.doctor.fullName}
+                    </span>
+                    <a href={`/print/prescription/${rx.id}`} target="_blank" rel="noreferrer" className="text-xs font-normal text-primary hover:underline">
+                      Print
+                    </a>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-1 text-sm">
+                  {rx.items.map((i) => (
+                    <p key={i.id}>
+                      <span className="font-medium">{i.medicineName}</span>
+                      <span className="text-muted-foreground">
+                        {' '}
+                        {[i.dosage, i.frequency, i.durationDays && `${i.durationDays} days`, i.instructions].filter(Boolean).join(' · ')}
+                      </span>
+                      {i.quantity != null && (
+                        <Badge variant="outline" className="ml-2">
+                          {i.dispensedQuantity}/{i.quantity} dispensed
+                        </Badge>
+                      )}
+                    </p>
+                  ))}
+                  {rx.notes && <p className="text-muted-foreground">Advice: {rx.notes}</p>}
                 </CardContent>
               </Card>
             ))

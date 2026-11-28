@@ -3,6 +3,8 @@ import {
   CalendarDays,
   FlaskConical,
   LayoutDashboard,
+  Pill,
+  Settings,
   ReceiptIndianRupee,
   ShieldCheck,
   Stethoscope,
@@ -21,17 +23,19 @@ export interface NavItem {
   phase?: 1 | 2 | 3
 }
 
-const ALL: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'NURSE', 'LAB_TECH', 'ACCOUNTANT']
+const ALL: Role[] = ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'NURSE', 'LAB_TECH', 'ACCOUNTANT', 'PHARMACIST']
 
 export const navItems: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ALL },
   { to: '/appointments', label: 'Appointments', icon: CalendarDays, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE'] },
-  { to: '/patients', label: 'Patients', icon: Users, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT'] },
+  { to: '/patients', label: 'Patients', icon: Users, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT', 'PHARMACIST'] },
   { to: '/doctors', label: 'Doctors', icon: Stethoscope, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'LAB_TECH', 'ACCOUNTANT'] },
   { to: '/admissions', label: 'Admissions & Beds', icon: BedDouble, roles: ['RECEPTIONIST', 'DOCTOR', 'NURSE', 'ACCOUNTANT'] },
   { to: '/lab', label: 'Laboratory', icon: FlaskConical, roles: ['LAB_TECH', 'DOCTOR', 'NURSE', 'RECEPTIONIST', 'ACCOUNTANT'] },
+  { to: '/pharmacy', label: 'Pharmacy', icon: Pill, roles: ['PHARMACIST', 'DOCTOR', 'NURSE'] },
   { to: '/billing', label: 'Billing', icon: ReceiptIndianRupee, roles: ['ACCOUNTANT', 'RECEPTIONIST'] },
   { to: '/staff', label: 'Staff & Access', icon: ShieldCheck, roles: [] },
+  { to: '/settings', label: 'Hospital settings', icon: Settings, roles: [] },
 ]
 
 export function navItemsFor(role: Role) {
